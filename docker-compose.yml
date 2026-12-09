@@ -11,7 +11,7 @@ services:
       - "5432:5432"
     volumes:
       - parksmart_pgdata:/var/lib/postgresql/data
-      - ./parksmart/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${POSTGRES_DB:-parksmart}"]
       interval: 10s
@@ -20,7 +20,7 @@ services:
 
   backend:
     build:
-      context: ./parksmart
+      context: ./backend
       dockerfile: Dockerfile
     container_name: parksmart-backend
     restart: unless-stopped
