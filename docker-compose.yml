@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: parksmart-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-parksmart}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - parksmart_pgdata:/var/lib/postgresql/data
+      - ./parksmart/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${POSTGRES_DB:-parksmart}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./parksmart
+      dockerfile: Dockerfile
+    container_name: parksmart-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 5000
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-parksmart}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_DDL_AUTO: update
+      JWT_SECRET: ${JWT_SECRET:-change_this_to_a_secure_256_bit_secret_key_in_production}
+    ports:
+      - "5000:5000"
+
+volumes:
+  parksmart_pgdata:
